@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kokoro TTS</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <main class="page">
+    <section class="card">
+      <div class="header">
+        <div>
+          <h1>Kokoro TTS</h1>
+          <p>Text to speech with voice selection, preview, and WAV download.</p>
+        </div>
+        <span class="badge">Colab CPU Ready</span>
+      </div>
+
+      <label for="voiceSelect">Speaker / Voice</label>
+      <select id="voiceSelect"></select>
+
+      <label for="filenameInput">File name</label>
+      <input id="filenameInput" type="text" placeholder="my_voice_file" value="kokoro_voice" />
+
+      <label for="textInput">Input text</label>
+      <textarea id="textInput" placeholder="Type or paste text here...">Hello, this is Kokoro text to speech running inside Colab CPU.</textarea>
+
+      <div class="actions">
+        <button id="generateBtn">Generate Voice</button>
+        <button id="clearBtn" class="secondary">Clear</button>
+      </div>
+
+      <div id="status" class="status">Ready.</div>
+
+      <section id="result" class="result hidden">
+        <h2>Preview voice</h2>
+        <audio id="audioPlayer" controls></audio>
+        <a id="downloadLink" class="download" href="#" download>Download WAV</a>
+      </section>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
