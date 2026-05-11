@@ -1,46 +1,88 @@
-# Kokoro TTS Colab CPU App
+# Kokoro TTS Colab CPU + Tailscale
 
-FastAPI + simple web UI for Kokoro TTS, prepared for Google Colab CPU.
+Colab-ready CPU-only Kokoro TTS app.
 
-## Run in Colab
+Repository target:
 
-```python
-REPO_URL = "https://github.com/chayyakhmer/Kokoro_TTS_Colab_CPU.git"
-
-!rm -rf /content/Kokoro_TTS_Colab_CPU
-!git clone {REPO_URL} /content/Kokoro_TTS_Colab_CPU
-%cd /content/Kokoro_TTS_Colab_CPU
-
-!bash install_colab.sh
-!python run_colab.py
+```text
+https://github.com/chayyakhmer/Kokoro_TTS_Colab_CPU_1
 ```
 
-Open iframe manually if needed:
+## Important security note
 
-```python
-from google.colab import output
-output.serve_kernel_port_as_iframe(7860, height=800)
-```
+Do **not** commit or push your Tailscale auth key to GitHub.
 
-## Run in Colab with Tailscale
-
-Do not save or push your Tailscale auth key to GitHub. Set it only in Colab.
-
-```python
-REPO_URL = "https://github.com/chayyakhmer/Kokoro_TTS_Colab_CPU.git"
-
-!rm -rf /content/Kokoro_TTS_Colab_CPU
-!git clone {REPO_URL} /content/Kokoro_TTS_Colab_CPU
-%cd /content/Kokoro_TTS_Colab_CPU
-
-!bash install_colab.sh
-!bash install_tailscale_colab.sh
-```
-
-Then:
+Use the key only inside a Colab runtime cell:
 
 ```python
 import os
+os.environ["TAILSCALE_AUTH_KEY"] = "tskey-auth-YOUR_NEW_KEY_HERE"
+```
+
+If a key was pasted in logs or pushed to GitHub, revoke it in Tailscale and create a new one.
+
+## Colab run without Tailscale
+
+### Cell 1 — Clone
+
+```python
+REPO_URL = "https://github.com/chayyakhmer/Kokoro_TTS_Colab_CPU_1.git"
+
+!rm -rf /content/Kokoro_TTS_Colab_CPU_1
+!git clone {REPO_URL} /content/Kokoro_TTS_Colab_CPU_1
+%cd /content/Kokoro_TTS_Colab_CPU_1
+```
+
+### Cell 2 — Install CPU app dependencies
+
+```python
+!bash install_colab.sh
+```
+
+### Cell 3 — Run app
+
+```python
+!python run_colab.py
+```
+
+The app runs on port `7860`.
+
+## Colab run with Tailscale
+
+### Cell 1 — Clone
+
+```python
+REPO_URL = "https://github.com/chayyakhmer/Kokoro_TTS_Colab_CPU_1.git"
+
+!rm -rf /content/Kokoro_TTS_Colab_CPU_1
+!git clone {REPO_URL} /content/Kokoro_TTS_Colab_CPU_1
+%cd /content/Kokoro_TTS_Colab_CPU_1
+```
+
+### Cell 2 — Install CPU app dependencies
+
+```python
+!bash install_colab.sh
+```
+
+### Cell 3 — Install Tailscale
+
+```python
+!bash install_tailscale_colab.sh
+!which tailscale
+```
+
+Expected:
+
+```text
+/usr/bin/tailscale
+```
+
+### Cell 4 — Run Tailscale + app
+
+```python
+import os
+
 os.environ["TAILSCALE_AUTH_KEY"] = "tskey-auth-YOUR_NEW_KEY_HERE"
 os.environ["TAILSCALE_HOSTNAME"] = "colab-kokoro-tts"
 os.environ["PORT"] = "7860"
@@ -48,21 +90,38 @@ os.environ["PORT"] = "7860"
 !python run_colab_tailscale.py
 ```
 
-From your PC, open:
+This final cell stays running because it starts the web server. That is normal.
+
+When Colab prints the Tailscale IP, open from your PC:
 
 ```text
 http://TAILSCALE_IP:7860
 ```
 
-## API
+## Push fixed files to GitHub
 
-POST `/api/tts`
+From the unzipped folder:
 
-```json
-{
-  "text": "Hello, this is Kokoro TTS.",
-  "voice": "af_heart"
-}
+```bash
+git init
+git remote add origin https://github.com/chayyakhmer/Kokoro_TTS_Colab_CPU_1.git
+git branch -M main
+git add .
+git commit -m "fix colab cpu tailscale runner"
+git push -u origin main
 ```
 
-Returns WAV file URL in `/outputs/...`.
+If your local repo already has Git initialized:
+
+```bash
+git add .
+git commit -m "fix colab cpu tailscale runner"
+git push
+```
+
+If Git says remote already exists:
+
+```bash
+git remote set-url origin https://github.com/chayyakhmer/Kokoro_TTS_Colab_CPU_1.git
+git push -u origin main
+```

@@ -14,7 +14,7 @@ from kokoro import KPipeline
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
-OUTPUT_DIR = Path(os.getenv("OUTPUT_DIR", "/content/Kokoro_TTS_Colab_CPU/outputs"))
+OUTPUT_DIR = Path(os.environ.get("OUTPUT_DIR", str(Path.cwd() / "outputs")))
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 AVAILABLE_VOICES = [
