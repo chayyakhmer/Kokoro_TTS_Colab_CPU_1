@@ -83,3 +83,37 @@ Generated WAV files are saved in:
 ```text
 /content/kokoro-tts-colab/outputs
 ```
+
+## Optional: Run with Tailscale and open from your PC
+
+This lets you keep Kokoro running in Colab and access it from your own PC through your private Tailscale network.
+
+```python
+REPO_URL = "https://github.com/chayyakhmer/Kokoro_TTS_Colab_CPU.git"
+
+!rm -rf /content/Kokoro_TTS_Colab_CPU
+!git clone {REPO_URL} /content/Kokoro_TTS_Colab_CPU
+%cd /content/Kokoro_TTS_Colab_CPU
+
+!bash install_colab.sh
+!bash install_tailscale_colab.sh
+```
+
+Then:
+
+```python
+import os
+os.environ["TAILSCALE_AUTH_KEY"] = "PASTE_NEW_TAILSCALE_AUTH_KEY_HERE"
+os.environ["TAILSCALE_HOSTNAME"] = "colab-kokoro-tts"
+os.environ["PORT"] = "7860"
+
+!python run_colab_tailscale.py
+```
+
+From your PC, open:
+
+```text
+http://TAILSCALE_IP:7860
+```
+
+Do not upload your real Tailscale auth key to GitHub.

@@ -1,78 +1,68 @@
-# Kokoro TTS Colab CPU App
+# Node EPUB Audiobook App - Advanced
 
-A simple FastAPI + HTML frontend app for Kokoro Text-to-Speech.
+Local Windows Node.js app that controls EPUB parsing, smart chunking, manifest storage, staged progress, and final MP3 combine. Kokoro TTS generation is lifted to your Hugging Face FastAPI Space.
 
-This version is designed for:
+## Install
 
-- Google Colab CPU runtime
-- GitHub repo workflow
-- No Docker required
-- No GPU required
-- CPU-only PyTorch install from PyTorch CPU wheel index
+```bat
+npm install
+copy .env.example .env
+```
 
-## Files
+Edit `.env` and set `HF_TOKEN`.
+
+## Web mode
+
+```bat
+npm start
+```
+
+Open:
 
 ```text
-app/main.py                  FastAPI backend
-app/static/index.html         Web UI
-app/static/app.js             Frontend logic
-app/static/style.css          UI style
-requirements.txt              Python dependencies except torch
-install_colab.sh              Colab CPU install script
-run_colab.py                  Starts uvicorn and opens Colab app window
-Kokoro_TTS_Colab_CPU.ipynb    Ready notebook
-COLAB_RUN.md                  Step-by-step guide
+http://localhost:4190
 ```
 
-## Push to GitHub
+## CLI mode
 
-```bash
-git init
-git add .
-git commit -m "kokoro tts colab cpu app"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/kokoro-tts-colab.git
-git push -u origin main
+```bat
+node cli.js --bookpath "D:\Home_server\Books\The Art of Seduction -Greene, Robert .epub" --voice af_heart
 ```
 
-## Run in Colab
+Text fallback:
 
-```python
-REPO_URL = "https://github.com/YOUR_USERNAME/kokoro-tts-colab.git"
-
-!rm -rf /content/kokoro-tts-colab
-!git clone {REPO_URL} /content/kokoro-tts-colab
-%cd /content/kokoro-tts-colab
-!bash install_colab.sh
-!python run_colab.py
+```bat
+node cli.js --textpath "D:\Books\chapter.txt" --title "My Book" --voice af_heart
 ```
 
-## API
+No final MP3 combine:
 
-Health check:
+```bat
+node cli.js --bookpath "D:\Books\book.epub" --voice af_heart --no-combine
+```
+
+Force regenerate existing WAV chunks:
+
+```bat
+node cli.js --bookpath "D:\Books\book.epub" --voice af_heart --force
+```
+
+## Storage design
+
+All chunks are saved by book name:
 
 ```text
-GET /api/health
+storage/books/<book_slug>/
+├── original.epub
+├── book.json
+├── chapters.json
+├── chunks.json
+├── stage-log.jsonl
+├── chunks/
+│   ├── ch001_chunk0001_af_heart.wav
+│   └── ch001_chunk0002_af_heart.wav
+└── final/
+    └── <book_slug>.mp3
 ```
 
-Generate TTS:
-
-```text
-POST /api/tts
-```
-
-Body:
-
-```json
-{
-  "text": "Hello, this is Kokoro TTS.",
-  "voice": "af_heart",
-  "filename": "my_voice"
-}
-```
-
-Output files are saved in:
-
-```text
-outputs/
-```
+If a WAV chunk already exists and hash matches, it is skipped.

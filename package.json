@@ -1,0 +1,17 @@
+{
+  "name": "node-epub-audiobook-app-advanced",
+  "version": "2.0.0",
+  "description": "Local Windows EPUB audiobook controller with Hugging Face Kokoro TTS backend, smart chunking, staged UI, CLI, and resume-safe storage.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "cli": "node cli.js"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "cheerio": "^1.0.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.1"
+  }
+}
