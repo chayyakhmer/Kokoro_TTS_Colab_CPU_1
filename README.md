@@ -1,68 +1,68 @@
-# Node EPUB Audiobook App - Advanced
+# Kokoro TTS Colab CPU App
 
-Local Windows Node.js app that controls EPUB parsing, smart chunking, manifest storage, staged progress, and final MP3 combine. Kokoro TTS generation is lifted to your Hugging Face FastAPI Space.
+FastAPI + simple web UI for Kokoro TTS, prepared for Google Colab CPU.
 
-## Install
+## Run in Colab
 
-```bat
-npm install
-copy .env.example .env
+```python
+REPO_URL = "https://github.com/chayyakhmer/Kokoro_TTS_Colab_CPU.git"
+
+!rm -rf /content/Kokoro_TTS_Colab_CPU
+!git clone {REPO_URL} /content/Kokoro_TTS_Colab_CPU
+%cd /content/Kokoro_TTS_Colab_CPU
+
+!bash install_colab.sh
+!python run_colab.py
 ```
 
-Edit `.env` and set `HF_TOKEN`.
+Open iframe manually if needed:
 
-## Web mode
-
-```bat
-npm start
+```python
+from google.colab import output
+output.serve_kernel_port_as_iframe(7860, height=800)
 ```
 
-Open:
+## Run in Colab with Tailscale
+
+Do not save or push your Tailscale auth key to GitHub. Set it only in Colab.
+
+```python
+REPO_URL = "https://github.com/chayyakhmer/Kokoro_TTS_Colab_CPU.git"
+
+!rm -rf /content/Kokoro_TTS_Colab_CPU
+!git clone {REPO_URL} /content/Kokoro_TTS_Colab_CPU
+%cd /content/Kokoro_TTS_Colab_CPU
+
+!bash install_colab.sh
+!bash install_tailscale_colab.sh
+```
+
+Then:
+
+```python
+import os
+os.environ["TAILSCALE_AUTH_KEY"] = "tskey-auth-YOUR_NEW_KEY_HERE"
+os.environ["TAILSCALE_HOSTNAME"] = "colab-kokoro-tts"
+os.environ["PORT"] = "7860"
+
+!python run_colab_tailscale.py
+```
+
+From your PC, open:
 
 ```text
-http://localhost:4190
+http://TAILSCALE_IP:7860
 ```
 
-## CLI mode
+## API
 
-```bat
-node cli.js --bookpath "D:\Home_server\Books\The Art of Seduction -Greene, Robert .epub" --voice af_heart
+POST `/api/tts`
+
+```json
+{
+  "text": "Hello, this is Kokoro TTS.",
+  "voice": "af_heart"
+}
 ```
 
-Text fallback:
-
-```bat
-node cli.js --textpath "D:\Books\chapter.txt" --title "My Book" --voice af_heart
-```
-
-No final MP3 combine:
-
-```bat
-node cli.js --bookpath "D:\Books\book.epub" --voice af_heart --no-combine
-```
-
-Force regenerate existing WAV chunks:
-
-```bat
-node cli.js --bookpath "D:\Books\book.epub" --voice af_heart --force
-```
-
-## Storage design
-
-All chunks are saved by book name:
-
-```text
-storage/books/<book_slug>/
-├── original.epub
-├── book.json
-├── chapters.json
-├── chunks.json
-├── stage-log.jsonl
-├── chunks/
-│   ├── ch001_chunk0001_af_heart.wav
-│   └── ch001_chunk0002_af_heart.wav
-└── final/
-    └── <book_slug>.mp3
-```
-
-If a WAV chunk already exists and hash matches, it is skipped.
+Returns WAV file URL in `/outputs/...`.

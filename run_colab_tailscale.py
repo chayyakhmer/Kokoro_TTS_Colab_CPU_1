@@ -1,68 +1,36 @@
 import os
 import subprocess
-import sys
 import time
 from pathlib import Path
 
-PORT = int(os.getenv("PORT", "7860"))
-HOSTNAME = os.getenv("TAILSCALE_HOSTNAME", "colab-kokoro-tts")
-AUTH_KEY = os.getenv("TAILSCALE_AUTH_KEY", "").strip()
+PORT = int(os.environ.get("PORT", "7860"))
+AUTH_KEY = os.environ.get("TAILSCALE_AUTH_KEY", "").strip()
+HOSTNAME = os.environ.get("TAILSCALE_HOSTNAME", "colab-kokoro-tts").strip()
 SOCKET = "/tmp/tailscale-colab/tailscaled.sock"
 STATE_DIR = "/tmp/tailscale-colab"
-
-os.environ.setdefault("OUTPUT_DIR", str(Path.cwd() / "outputs"))
-Path(os.environ["OUTPUT_DIR"]).mkdir(parents=True, exist_ok=True)
-
-
-def run(cmd, check=True):
-    print("+", " ".join(cmd))
-    return subprocess.run(cmd, check=check)
-
+OUTPUT_DIR = os.environ.get("OUTPUT_DIR", "/content/Kokoro_TTS_Colab_CPU/outputs")
+Path(OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
+os.environ["OUTPUT_DIR"] = OUTPUT_DIR
 
 if not AUTH_KEY:
-    print("ERROR: TAILSCALE_AUTH_KEY is missing.")
-    print("In Colab, set it first:")
-    print("import os")
-    print("os.environ['TAILSCALE_AUTH_KEY'] = 'tskey-auth-xxxxx'")
-    sys.exit(1)
+    raise SystemExit("Missing TAILSCALE_AUTH_KEY. Set it in Colab with os.environ['TAILSCALE_AUTH_KEY']='tskey-auth-...' before running.")
 
-print("Starting tailscaled userspace networking...")
-run(["sudo", "pkill", "tailscaled"], check=False)
-run(["sudo", "rm", "-rf", STATE_DIR])
-run(["sudo", "mkdir", "-p", STATE_DIR])
+def sh(cmd, check=True):
+    print("$", cmd)
+    return subprocess.run(cmd, shell=True, check=check)
 
-with open("/tmp/tailscaled.log", "wb") as log:
-    subprocess.Popen([
-        "sudo", "tailscaled",
-        "--tun=userspace-networking",
-        f"--socket={SOCKET}",
-        f"--statedir={STATE_DIR}",
-    ], stdout=log, stderr=log)
-
+print("Starting Tailscale userspace networking...")
+sh("sudo pkill tailscaled || true", check=False)
+sh(f"sudo rm -rf {STATE_DIR} && sudo mkdir -p {STATE_DIR}")
+sh(f"sudo nohup tailscaled --tun=userspace-networking --socket={SOCKET} --statedir={STATE_DIR} > /tmp/tailscaled.log 2>&1 &")
 time.sleep(5)
+sh(f"sudo tailscale --socket={SOCKET} up --authkey='{AUTH_KEY}' --hostname='{HOSTNAME}'")
 
-run([
-    "sudo", "tailscale",
-    f"--socket={SOCKET}",
-    "up",
-    f"--authkey={AUTH_KEY}",
-    f"--hostname={HOSTNAME}",
-])
-
-print("Tailscale IPv4:")
-subprocess.run(["tailscale", f"--socket={SOCKET}", "ip", "-4"], check=False)
-
+print("Tailscale IP:")
+subprocess.run(f"tailscale --socket={SOCKET} ip -4", shell=True, check=False)
+print(f"Open from your PC: http://<TAILSCALE_IP>:{PORT}")
 print(f"Starting Kokoro TTS on port {PORT}...")
-print(f"Output directory: {os.environ['OUTPUT_DIR']}")
-server_cmd = [
-    sys.executable, "-m", "uvicorn", "app.main:app",
-    "--host", "0.0.0.0", "--port", str(PORT),
-]
-process = subprocess.Popen(server_cmd)
-time.sleep(3)
+print(f"Output directory: {OUTPUT_DIR}")
 
-print("Open from your PC using the Tailscale IP above:")
-print(f"http://TAILSCALE_IP:{PORT}")
-print("Keep this Colab cell running while you use the app.")
-
-process.wait()
+import uvicorn
+uvicorn.run("app.main:app", host="0.0.0.0", port=PORT, reload=False)
